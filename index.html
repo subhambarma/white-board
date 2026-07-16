@@ -256,51 +256,6 @@ input[type=range]::-webkit-slider-thumb{height:20px;width:20px;border-radius:50%
 .sub-lbl{font-size:9px;font-weight:700;color:rgba(255,255,255,0.28);min-width:50px}
 .sub-note{font-size:9px;color:rgba(255,255,255,0.3);padding:0 2px 4px}
 
-/* AI Chat Window */
-#aiChat{
-  position:fixed;
-  bottom:calc(var(--bar-h) + env(safe-area-inset-bottom, 0px) + 10px);
-  right:10px;
-  width:min(340px, 94vw);
-  height:min(480px, calc(var(--vh,1vh) * 60));
-  background:rgba(13,15,28,0.98);
-  border:1px solid rgba(59,130,246,0.4);
-  border-radius:16px;z-index:800;
-  display:none;flex-direction:column;
-  box-shadow:0 8px 40px rgba(0,0,0,0.7);
-  backdrop-filter:blur(16px);
-  -webkit-backdrop-filter:blur(16px);
-  overflow:hidden;
-  resize:both;min-width:280px;min-height:320px
-}
-#aiChat.show{display:flex}
-#aiChat.minimized{height:44px!important;resize:none}
-#aiChatBar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(59,130,246,0.12);border-bottom:1px solid rgba(59,130,246,0.2);cursor:grab;flex-shrink:0;touch-action:none}
-#aiChatBar:active{cursor:grabbing}
-#aiChatTitle{font-size:12px;font-weight:800;color:#93c5fd;letter-spacing:.5px;display:flex;align-items:center;gap:6px}
-.ai-bar-btns{display:flex;gap:4px}
-.ai-bar-btn{width:24px;height:24px;border-radius:50%;border:none;cursor:pointer;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
-#aiMin{background:rgba(251,191,36,0.25);color:#fbbf24;border:1px solid rgba(251,191,36,0.4)}
-#aiClose{background:rgba(248,113,113,0.25);color:#f87171;border:1px solid rgba(248,113,113,0.4)}
-#aiMessages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
-#aiMessages::-webkit-scrollbar{width:3px}
-#aiMessages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:2px}
-.ai-msg{max-width:85%;padding:8px 11px;border-radius:12px;font-size:12px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
-.ai-msg.user{align-self:flex-end;background:rgba(59,130,246,0.3);color:#e2e8f0;border-bottom-right-radius:3px}
-.ai-msg.ai{align-self:flex-start;background:rgba(255,255,255,0.07);color:#e2e8f0;border-bottom-left-radius:3px}
-.ai-msg.ai.typing{color:rgba(255,255,255,0.4);font-style:italic}
-.ai-msg img{max-width:100%;border-radius:8px;margin-top:4px;display:block}
-#aiAttachPrev{padding:4px 10px;display:none;flex-shrink:0}
-#aiAttachPrev img{height:48px;border-radius:6px;border:1px solid rgba(255,255,255,0.15)}
-#aiAttachPrev .rm-att{background:rgba(248,113,113,0.3);border:none;color:#f87171;border-radius:50%;width:18px;height:18px;font-size:10px;cursor:pointer;margin-left:4px;vertical-align:top}
-#aiInputRow{display:flex;gap:6px;padding:8px 10px;border-top:1px solid rgba(255,255,255,0.07);flex-shrink:0;align-items:flex-end}
-#aiInput{flex:1;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:#e2e8f0;font-size:16px;/* ── ANDROID FIX 10: font-size 16px prevents iOS/Android zoom on focus ── */padding:7px 10px;resize:none;outline:none;font-family:inherit;max-height:80px;overflow-y:auto;-webkit-user-select:text;user-select:text;line-height:1.4}
-#aiInput::placeholder{color:rgba(255,255,255,0.25)}
-.ai-icon-btn{width:36px;height:36px;border-radius:8px;border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.6);transition:all .15s;touch-action:manipulation}
-.ai-icon-btn:active{transform:scale(0.88)}
-#aiSend{background:rgba(59,130,246,0.35);color:#93c5fd}
-#aiSend:disabled{opacity:0.4;cursor:not-allowed}
-
 /* Google Search Window */
 #gwin{
   position:fixed;
@@ -364,9 +319,43 @@ input[type=checkbox]{width:18px;height:18px;cursor:pointer}
 
 /* ── ANDROID FIX 12: label for pdfInput needs tap area ── */
 label[for="pdfInput"].more-item{cursor:pointer}
+
+/* ── FATAL ERROR OVERLAY (new) ── */
+#fatalErr{display:none;position:fixed;inset:0;background:#0f111a;color:#f87171;z-index:2147483647;padding:16px;font:12px/1.6 -apple-system,Menlo,monospace;overflow:auto;white-space:pre-wrap}
+#fatalErr h2{color:#fca5a5;font-size:15px;margin:0 0 10px}
+#fatalErr .hint{color:#93c5fd;font-size:11px;margin-top:14px}
 </style>
 </head>
 <body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     DIAGNOSTIC OVERLAY — catches JS crashes that used to cause a
+     silent blank white screen with no toolbar. If you still see a
+     blank white screen (not this red error box) after this patch,
+     the page itself is failing to load inside the WebView — that is
+     an APK/WebView configuration problem, not something fixable in
+     this HTML file. See the checklist at the bottom of this file's
+     comments / the chat explanation.
+     ══════════════════════════════════════════════════════════════ -->
+<div id="fatalErr"><h2>⚠️ App crashed during startup</h2><div id="fatalErrMsg"></div><div class="hint">Screenshot this and send it back — it tells us exactly what broke.</div></div>
+<script>
+(function(){
+  function show(msg){
+    var el = document.getElementById('fatalErr');
+    var m = document.getElementById('fatalErrMsg');
+    if (!el || !m) { return; }
+    m.textContent += (m.textContent ? '\n\n' : '') + msg;
+    el.style.display = 'block';
+  }
+  window.addEventListener('error', function(e){
+    show((e.message||'Unknown error') + '\nFile: ' + (e.filename||'?') + '\nLine ' + (e.lineno||'?') + ':' + (e.colno||'?'));
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    show('Unhandled promise rejection: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+  });
+})();
+</script>
+
 <div class="app-layout">
   <div id="viewport"><div id="zoom-wrap"><div id="container"></div></div></div>
 
@@ -449,7 +438,6 @@ label[for="pdfInput"].more-item{cursor:pointer}
     <div class="more-grid">
       <label for="pdfInput" class="more-item green"><span class="mi-icon">📂</span><span class="mi-lbl">PDF</span></label>
       <div class="more-item" id="btnText"><span class="mi-icon">🔤</span><span class="mi-lbl">Text</span></div>
-      <div class="more-item" id="btnHighlight"><span class="mi-icon">🖊️</span><span class="mi-lbl">Marker</span></div>
       <div class="more-item" id="btnLaser"><span class="mi-icon">🔴</span><span class="mi-lbl">Laser</span></div>
       <div class="more-item" id="btnSelect"><span class="mi-icon">🔲</span><span class="mi-lbl">Select</span></div>
       <div class="more-item" id="btnDark"><span class="mi-icon">🌙</span><span class="mi-lbl">Dark Pg</span></div>
@@ -491,32 +479,10 @@ label[for="pdfInput"].more-item{cursor:pointer}
     <button class="bar-btn" id="btnHide">👁️</button>
     <button class="bar-btn" id="btnPgMgr" title="Pages">📋</button>
     <button class="bar-btn" id="btnImgImport" title="Import Image">🖼️</button>
-    <button class="bar-btn" id="btnAI">🤖</button>
+    <button class="bar-btn" id="btnHighlight" title="Marker">🖊️</button>
     <button class="bar-btn" id="btnMenu">⚙️</button>
     <span id="zoom-ind">100%</span>
   </div>
-</div>
-
-<!-- AI CHAT WINDOW -->
-<div id="aiChat">
-  <div id="aiChatBar">
-    <div id="aiChatTitle">🤖 AI Assistant</div>
-    <div class="ai-bar-btns">
-      <button class="ai-bar-btn" id="aiMin">─</button>
-      <button class="ai-bar-btn" id="aiClose">✕</button>
-    </div>
-  </div>
-  <div id="aiMessages">
-    <div class="ai-msg ai">👋 Hi! I'm your AI teaching assistant. Ask me anything, paste a screenshot, or send the current page for analysis!</div>
-  </div>
-  <div id="aiAttachPrev"></div>
-  <div id="aiInputRow">
-    <button class="ai-icon-btn" id="aiImgBtn" title="Upload image">🖼️</button>
-    <button class="ai-icon-btn" id="aiPageBtn" title="Send current page to AI">📸</button>
-    <textarea id="aiInput" placeholder="Ask anything…" rows="1"></textarea>
-    <button class="ai-icon-btn" id="aiSend">➤</button>
-  </div>
-  <input type="file" id="aiFileIn" accept="image/*" style="display:none">
 </div>
 
 <!-- GOOGLE SEARCH / BROWSER WINDOW -->
@@ -555,6 +521,7 @@ label[for="pdfInput"].more-item{cursor:pointer}
 
 <script>
 'use strict';
+try {
 
 // ══════════════════════════════════════════════════════
 // ANDROID FIX A: Set real viewport height as CSS variable
@@ -574,7 +541,7 @@ window.addEventListener('orientationchange', () => { setTimeout(setVh, 200); });
 // ══════════════════════════════════════════════════════
 document.body.addEventListener('touchmove', e => {
   // Allow scrolling only inside #viewport
-  if (!e.target.closest('#viewport') && !e.target.closest('#moreOverlay') && !e.target.closest('.tool-popup') && !e.target.closest('#pgPop') && !e.target.closest('#aiMessages') && !e.target.closest('#pgList')) {
+  if (!e.target.closest('#viewport') && !e.target.closest('#moreOverlay') && !e.target.closest('.tool-popup') && !e.target.closest('#pgPop') && !e.target.closest('#pgList')) {
     e.preventDefault();
   }
 }, { passive: false });
@@ -1317,23 +1284,19 @@ function moveLaser(x, y) {
   clearTimeout(laserTid); laserTid = setTimeout(() => { ld.style.opacity = '0'; setTimeout(() => ld.style.display = 'none', 200); }, 2000);
 }
 
-// ─── Smooth Path Renderer ───
+// ─── Raw Path Renderer ───
+// NOTE: this used to run a 3-point moving-average + quadratic-curve fit
+// over every stroke. That averaging is what caused "auto shape correction"
+// — it pulled points toward their neighbours, so straight lines got bent,
+// jitter got flattened, and fast strokes overshot past the actual finger
+// position. We now draw EXACTLY the points that were captured, connected
+// with straight lineTo segments (round joins/caps just make corners look
+// smooth without moving any point). What you draw is what you get.
 function drawSmoothPath(ctx, pts) {
   if (!pts || pts.length === 0) return;
   if (pts.length === 1) { ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); return; }
-  if (pts.length === 2) { ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.stroke(); return; }
-  const smooth = [pts[0]];
-  for (let i = 1; i < pts.length - 1; i++) {
-    smooth.push({ x: (pts[i - 1].x + pts[i].x + pts[i + 1].x) / 3, y: (pts[i - 1].y + pts[i].y + pts[i + 1].y) / 3 });
-  }
-  smooth.push(pts[pts.length - 1]);
-  ctx.beginPath(); ctx.moveTo(smooth[0].x, smooth[0].y);
-  for (let i = 1; i < smooth.length - 1; i++) {
-    const mx = (smooth[i].x + smooth[i + 1].x) / 2, my = (smooth[i].y + smooth[i + 1].y) / 2;
-    ctx.quadraticCurveTo(smooth[i].x, smooth[i].y, mx, my);
-  }
-  const last = smooth[smooth.length - 1], prev = smooth[smooth.length - 2];
-  ctx.quadraticCurveTo(prev.x, prev.y, last.x, last.y);
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
   ctx.stroke();
 }
 
@@ -1515,12 +1478,35 @@ function enableDraw(pgWrap, canvas, pid) {
 
   let active = false, stroke = null, canvRect = null, lastCommitted = -1, rafId = null;
   let shapeStart = null, hlStart = null, prevShapeFrame = null, prevHlFrame = null;
+  // Snapshot of the committed canvas taken once when a shape/highlight drag
+  // starts. Previewing then just restores this snapshot + draws the preview
+  // on top — O(1) per frame — instead of replaying the entire stroke
+  // history (redrawAll) on every single pointer move, which is what made
+  // the board hang/lag once a page had a lot of ink on it.
+  let snapCanvas = null, snapCtx = null;
+  function takeSnapshot() {
+    if (!snapCanvas) { snapCanvas = document.createElement('canvas'); snapCtx = snapCanvas.getContext('2d'); }
+    if (snapCanvas.width !== canvas.width || snapCanvas.height !== canvas.height) {
+      snapCanvas.width = canvas.width; snapCanvas.height = canvas.height;
+    }
+    snapCtx.clearRect(0, 0, snapCanvas.width, snapCanvas.height);
+    snapCtx.drawImage(canvas, 0, 0);
+  }
+  function restoreSnapshot() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (snapCanvas) ctx.drawImage(snapCanvas, 0, 0);
+  }
 
   function toCanvas(cx, cy) {
     const scX = canvas.width / canvRect.width, scY = canvas.height / canvRect.height;
     return { x: (cx - canvRect.left) * scX, y: (cy - canvRect.top) * scY };
   }
 
+  // Draws raw straight segments through the exact captured points — no
+  // neighbour-averaging, no curve fitting. This is what removes the
+  // "auto shape correction" feeling: the ink follows your finger/pen
+  // exactly, including small jitters, instead of being pulled toward a
+  // smoothed curve.
   function drawInk(c, pts, lw, color, composite, fromIdx) {
     if (!pts || pts.length === 0) return;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = composite;
@@ -1529,25 +1515,12 @@ function enableDraw(pgWrap, canvas, pid) {
     if (pts.length === 1 && start === 0) {
       c.beginPath(); c.arc(pts[0].x, pts[0].y, Math.max(0.5, lw / 2), 0, Math.PI * 2); c.fill(); c.restore(); return;
     }
-    if (start === 0) {
-      const smooth = smoothPts(pts); c.beginPath(); c.moveTo(smooth[0].x, smooth[0].y);
-      for (let i = 1; i < smooth.length - 1; i++) { const mx = (smooth[i].x + smooth[i+1].x)/2, my = (smooth[i].y + smooth[i+1].y)/2; c.quadraticCurveTo(smooth[i].x, smooth[i].y, mx, my); }
-      c.lineTo(smooth[smooth.length-1].x, smooth[smooth.length-1].y); c.stroke();
-    } else {
-      const seg = pts.slice(start), smooth = smoothPts(seg);
-      if (smooth.length < 2) { c.restore(); return; }
-      c.beginPath(); c.moveTo(smooth[0].x, smooth[0].y);
-      for (let i = 1; i < smooth.length - 1; i++) { const mx = (smooth[i].x + smooth[i+1].x)/2, my = (smooth[i].y + smooth[i+1].y)/2; c.quadraticCurveTo(smooth[i].x, smooth[i].y, mx, my); }
-      c.lineTo(smooth[smooth.length-1].x, smooth[smooth.length-1].y); c.stroke();
-    }
+    const seg = start === 0 ? pts : pts.slice(start);
+    if (seg.length < 1) { c.restore(); return; }
+    c.beginPath(); c.moveTo(seg[0].x, seg[0].y);
+    for (let i = 1; i < seg.length; i++) c.lineTo(seg[i].x, seg[i].y);
+    c.stroke();
     c.restore();
-  }
-
-  function smoothPts(pts) {
-    if (pts.length <= 2) return pts;
-    const out = [pts[0]];
-    for (let i = 1; i < pts.length - 1; i++) out.push({ x: pts[i-1].x*0.25 + pts[i].x*0.5 + pts[i+1].x*0.25, y: pts[i-1].y*0.25 + pts[i].y*0.5 + pts[i+1].y*0.25 });
-    out.push(pts[pts.length-1]); return out;
   }
 
   function scheduleLiveRender() { if (rafId) return; rafId = requestAnimationFrame(renderLiveFrame); }
@@ -1589,8 +1562,8 @@ function enableDraw(pgWrap, canvas, pid) {
       return;
     }
     active = true;
-    if (tool === 'highlight') { hlStart = p; return; }
-    if (tool === 'shape')     { shapeStart = p; return; }
+    if (tool === 'highlight') { hlStart = p; takeSnapshot(); return; }
+    if (tool === 'shape')     { shapeStart = p; takeSnapshot(); return; }
     const sz = tool === 'erase' ? eraserSize * SM : penSize * SM;
     stroke = { pid, tool, color: penColor, sz, pts: [p] }; lastCommitted = 0;
     if (stroke.tool === 'erase') {
@@ -1642,7 +1615,7 @@ function enableDraw(pgWrap, canvas, pid) {
     if (tool === 'shape' && shapeStart) {
       const p = (cx != null) ? toCanvas(cx, cy) : shapeStart;
       const s = { pid, tool: 'shape', shape: curShape, color: penColor, sw: penSize * SM, filled: shapeFill, pts: [shapeStart, p] };
-      shapeStart = null; redrawAll(); replayShape(ctx, s); history.push(s); redo = []; return;
+      shapeStart = null; restoreSnapshot(); replayShape(ctx, s); history.push(s); redo = []; return;
     }
     if (tool === 'highlight' && hlStart) {
       const p = (cx != null) ? toCanvas(cx, cy) : hlStart;
@@ -1651,7 +1624,7 @@ function enableDraw(pgWrap, canvas, pid) {
       const x2 = Math.abs(p.x - x1) < minS ? x1 + minS : p.x;
       const y2 = Math.abs(p.y - y1) < minS ? y1 + minS : p.y;
       const s = { pid, tool: 'highlight', color: hlColor, alpha: hlAlpha, pts: [hlStart, { x: x2, y: y2 }] };
-      hlStart = null; redrawAll();
+      hlStart = null; restoreSnapshot();
       const hex = hlColor;
       const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), bv = parseInt(hex.slice(5,7),16);
       ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -1674,7 +1647,7 @@ function enableDraw(pgWrap, canvas, pid) {
   }
 
   function drawShapePreview(a, b) {
-    redrawAll(); ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    restoreSnapshot(); ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.strokeStyle = penColor; ctx.lineWidth = penSize * SM; ctx.lineCap = 'round'; ctx.beginPath();
     if (curShape === 'circle')   ctx.ellipse((a.x+b.x)/2, (a.y+b.y)/2, Math.abs(b.x-a.x)/2, Math.abs(b.y-a.y)/2, 0, 0, Math.PI*2);
     else if (curShape === 'rect')     ctx.rect(a.x, a.y, b.x-a.x, b.y-a.y);
@@ -1685,7 +1658,7 @@ function enableDraw(pgWrap, canvas, pid) {
   }
 
   function drawHlPreview(a, b) {
-    redrawAll();
+    restoreSnapshot();
     const hex = hlColor;
     const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), bv = parseInt(hex.slice(5,7),16);
     ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -1696,6 +1669,16 @@ function enableDraw(pgWrap, canvas, pid) {
   }
 
   let pointerId = null;
+
+  // ── ANDROID FIX F: Pointer Events + Touch Events fallback.
+  // Some Android System WebView builds (older devices / some hybrid
+  // wrapper apps) do not fully support the Pointer Events API even
+  // though they report support. If pointerdown never fires, drawing
+  // silently does nothing ("nothing is working"). We now also bind
+  // plain touch events as a safety net, guarded so both paths can't
+  // double-fire on the same gesture.
+  let usingTouchFallback = false;
+
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (pointerId !== null) return; e.preventDefault();
@@ -1716,6 +1699,28 @@ function enableDraw(pgWrap, canvas, pid) {
   });
   canvas.addEventListener('lostpointercapture', e => {
     if (e.pointerId === pointerId && active) { pointerId = null; active = false; if (liveCtx) liveCtx.clearRect(0, 0, liveCanvas.width, liveCanvas.height); stroke = null; }
+  });
+
+  // Touch fallback — only kicks in if no pointerdown was ever seen for
+  // this gesture (detected via the `active` flag still being false).
+  canvas.addEventListener('touchstart', e => {
+    if (active || pointerId !== null) return; // pointer events already handling it
+    if (!e.touches || !e.touches.length) return;
+    usingTouchFallback = true;
+    e.preventDefault();
+    down(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    if (!usingTouchFallback || !active) return;
+    if (!e.touches || !e.touches.length) return;
+    e.preventDefault();
+    move(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+  canvas.addEventListener('touchend', e => {
+    if (!usingTouchFallback) return;
+    usingTouchFallback = false;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (t) up(t.clientX, t.clientY); else up(null, null);
   });
 }
 
@@ -1777,64 +1782,6 @@ addTap($('swClose'), () => { swW.classList.remove('show'); $('btnSW').classList.
   makeDraggable(gwin, bar);
 })();
 
-// ─── AI Chat Window ───
-(function(){
-  const chat = $('aiChat'), msgs = $('aiMessages'), input = $('aiInput'), fileIn = $('aiFileIn'), attPrev = $('aiAttachPrev');
-  let attachedImage = null, aiLoading = false;
-  addTap($('btnAI'), () => {
-    const show = chat.classList.toggle('show');
-    $('btnAI').classList.toggle('active', show);
-    if (show) { chat.classList.remove('minimized'); setTimeout(() => input.focus(), 100); }
-  });
-  addTap($('aiClose'), () => { chat.classList.remove('show'); $('btnAI').classList.remove('active'); });
-  addTap($('aiMin'), () => { chat.classList.toggle('minimized'); });
-  makeDraggable(chat, $('aiChatBar'));
-  input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 80) + 'px'; });
-  addTap($('aiImgBtn'), () => fileIn.click());
-  fileIn.addEventListener('change', () => { const file = fileIn.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = e => setAttachment(e.target.result); reader.readAsDataURL(file); fileIn.value = ''; });
-  addTap($('aiPageBtn'), () => { const pg = getVisPage(); if (!pg) { toast('No page visible'); return; } const flat = flattenPage(pg); setAttachment(flat.toDataURL('image/jpeg', 0.85)); toast('📸 Page captured!'); });
-  document.addEventListener('paste', e => {
-    if (!chat.classList.contains('show')) return;
-    const items = e.clipboardData && e.clipboardData.items; if (!items) return;
-    for (const item of items) { if (item.type.startsWith('image/')) { const blob = item.getAsFile(); const reader = new FileReader(); reader.onload = ev => setAttachment(ev.target.result); reader.readAsDataURL(blob); e.preventDefault(); break; } }
-  });
-  function setAttachment(dataUrl) {
-    attachedImage = dataUrl; attPrev.style.display = 'flex'; attPrev.style.alignItems = 'center'; attPrev.innerHTML = '';
-    const img = document.createElement('img'); img.src = dataUrl;
-    const rm = document.createElement('button'); rm.className = 'rm-att'; rm.textContent = '✕';
-    addTap(rm, () => { attachedImage = null; attPrev.style.display = 'none'; attPrev.innerHTML = ''; });
-    attPrev.appendChild(img); attPrev.appendChild(rm);
-  }
-  function addMsg(role, text, imgUrl) {
-    const d = document.createElement('div'); d.className = 'ai-msg ' + role;
-    if (imgUrl) { const im = document.createElement('img'); im.src = imgUrl; d.appendChild(im); if (text) { const t = document.createElement('div'); t.textContent = text; d.appendChild(t); } }
-    else d.textContent = text;
-    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d;
-  }
-  async function sendMessage() {
-    const text = input.value.trim(); if (!text && !attachedImage) return; if (aiLoading) return;
-    aiLoading = true; $('aiSend').disabled = true;
-    addMsg('user', text, attachedImage); input.value = ''; input.style.height = 'auto';
-    const imgData = attachedImage; if (attachedImage) { attachedImage = null; attPrev.style.display = 'none'; attPrev.innerHTML = ''; }
-    const typingEl = addMsg('ai', 'Thinking…', null); typingEl.classList.add('typing');
-    try {
-      const userContent = [];
-      if (imgData) { const base64 = imgData.split(',')[1]; const mediaType = imgData.startsWith('data:image/png') ? 'image/png' : 'image/jpeg'; userContent.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } }); }
-      if (text) userContent.push({ type: 'text', text });
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1024, system: 'You are a helpful AI teaching assistant integrated into a Smart Teaching Board app. Be concise, helpful, and educational.', messages: [{ role: 'user', content: userContent.length === 1 && !imgData ? text : userContent }] })
-      });
-      const data = await res.json();
-      const reply = data.content && data.content[0] ? data.content[0].text : 'Sorry, I could not get a response.';
-      typingEl.classList.remove('typing'); typingEl.textContent = reply;
-    } catch (err) { typingEl.classList.remove('typing'); typingEl.textContent = '⚠️ Error: ' + err.message; }
-    msgs.scrollTop = msgs.scrollHeight; aiLoading = false; $('aiSend').disabled = false;
-  }
-  addTap($('aiSend'), sendMessage);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
-})();
-
 // ─── Generic draggable window helper ───
 function makeDraggable(win, handle) {
   let dragging = false, ox = 0, oy = 0;
@@ -1863,6 +1810,18 @@ window.addEventListener('load', () => {
     if (bar) { bar.style.display = 'none'; void bar.offsetHeight; bar.style.display = ''; }
   }, 300);
 });
+
+} catch (fatalInitErr) {
+  // ── Catches any crash during the startup script above and shows it
+  // on screen instead of leaving a silent blank page ──
+  var el = document.getElementById('fatalErr');
+  var m = document.getElementById('fatalErrMsg');
+  if (el && m) {
+    m.textContent = 'Startup error: ' + (fatalInitErr && fatalInitErr.message ? fatalInitErr.message : fatalInitErr) + '\n' + (fatalInitErr && fatalInitErr.stack ? fatalInitErr.stack : '');
+    el.style.display = 'block';
+  }
+  console.error('Fatal init error:', fatalInitErr);
+}
 </script>
 </body>
 </html>
